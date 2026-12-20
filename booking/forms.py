@@ -1,7 +1,12 @@
+from datetime import datetime
 
 from django import forms
-from django.contrib.auth.forms import UserCreationForm
 from django.contrib.auth import get_user_model
+from django.contrib.auth.forms import UserCreationForm
+from django.core.exceptions import ValidationError
+from django.utils import timezone
+
+from .models import Equipment, Room
 
 User = get_user_model()
 
@@ -18,3 +23,84 @@ class RegisterForm(UserCreationForm):
         labels = {
             "username": "Логин",
         }
+
+
+def _combine(day, moment):
+    return timezone.make_aware(datetime.combine(day, moment), timezone.get_current_timezone())
+
+
+class BootstrapForm(forms.Form):
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for field in self.fields.values():
+            widget = field.widget
+            css = "form-select" if isinstance(widget, forms.Select) else "form-control"
+            widget.attrs["class"] = f"{widget.attrs.get('class', '')} {css}".strip()
+
+    def add_error(self, field, error):
+        super().add_error(field, error)
+        if field in self.fields:
+            widget = self.fields[field].widget
+            if "is-invalid" not in widget.attrs.get("class", ""):
+                widget.attrs["class"] += " is-invalid"
+
+
+class BookingForm(BootstrapForm):
+    field_order = ["resource", "date", "start_time", "end_time", "responsible"]
+
+    resource = forms.ChoiceField(label="Ресурс")
+    date = forms.DateField(
+        label="Дата", widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")
+    )
+    start_time = forms.TimeField(
+        label="Время начала", widget=forms.TimeInput(attrs={"type": "time"}, format="%H:%M")
+    )
+    end_time = forms.TimeField(
+        label="Время окончания", widget=forms.TimeInput(attrs={"type": "time"}, format="%H:%M")
+    )
+    responsible = forms.ModelChoiceField(
+        label="Ответственный", queryset=User.objects.none(), empty_label=None
+    )
+
+    def __init__(self, *args, user, **kwargs):
+        super().__init__(*args, **kwargs)
+        rooms = [
+            (f"room:{room.pk}", f"{room.name} — {room.location}, {room.capacity} мест")
+            for room in Room.objects.filter(is_active=True)
+        ]
+        equipment = [
+            (f"equipment:{item.pk}", f"{item.name} ({item.inventory_number})")
+            for item in Equipment.objects.filter(condition=Equipment.Condition.AVAILABLE)
+        ]
+        self.fields["resource"].choices = [
+            ("", "— выберите ресурс —"), ("Аудитории", rooms), ("Оборудование", equipment),
+        ]
+        if user.is_superuser:
+            self.fields["responsible"].queryset = User.objects.filter(is_active=True).order_by(
+                "username"
+            )
+            self.fields["responsible"].initial = user.pk
+        else:
+            del self.fields["responsible"]
+
+    def clean_resource(self):
+        kind, _, pk = self.cleaned_data["resource"].partition(":")
+        model = Room if kind == "room" else Equipment
+        try:
+            return model.objects.get(pk=pk)
+        except (model.DoesNotExist, ValueError):
+            raise ValidationError("Выбранный ресурс не найден.")
+
+    def clean(self):
+        cleaned = super().clean()
+        day, start, end = (cleaned.get(key) for key in ("date", "start_time", "end_time"))
+        if day and start and end:
+            starts_at, ends_at = _combine(day, start), _combine(day, end)
+            if ends_at <= starts_at:
+                self.add_error("end_time", "Время окончания должно быть позже времени начала.")
+            elif starts_at < timezone.now():
+                self.add_error("date", "Нельзя бронировать на уже прошедшее время.")
+            else:
+                cleaned["starts_at"], cleaned["ends_at"] = starts_at, ends_at
+        return cleaned

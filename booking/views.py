@@ -1,14 +1,15 @@
 
-from .models import Room, Equipment
-
 from django.contrib import messages
 from django.contrib.auth import login, logout
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import AuthenticationForm
+from django.core.exceptions import ValidationError
 from django.shortcuts import render, redirect
 from django.views.decorators.http import require_POST
 
-from .forms import RegisterForm
+from .forms import BookingForm, RegisterForm
+from .models import Equipment, Room
+from .services import create_booking
 
 
 def register_view(request):
@@ -74,3 +75,33 @@ def equipment_view(request):
 
 def home_view(request):
     return render(request, "booking/home.html")
+
+
+@login_required
+def booking_create_view(request):
+    if request.method == "POST":
+        form = BookingForm(request.POST, user=request.user)
+        if form.is_valid():
+            data = form.cleaned_data
+            resource = data["resource"]
+            try:
+                create_booking(
+                    actor=request.user,
+                    room=resource if isinstance(resource, Room) else None,
+                    equipment=resource if isinstance(resource, Equipment) else None,
+                    starts_at=data["starts_at"], ends_at=data["ends_at"],
+                    responsible=data.get("responsible"),
+                )
+            except ValidationError as error:
+                # Конфликт по времени, недоступный ресурс и т. п. — сообщения из services.py.
+                for message in error.messages:
+                    form.add_error(None, message)
+            else:
+                messages.success(request, "Бронирование создано.")
+                return redirect("booking_create")
+    else:
+        form = BookingForm(user=request.user)
+
+    return render(request, "booking/booking_form.html", {
+        "form": form, "title": "Новое бронирование", "submit_label": "Забронировать",
+    })
