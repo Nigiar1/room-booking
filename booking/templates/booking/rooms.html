@@ -1,0 +1,44 @@
+{% extends "booking/base.html" %}
+
+{% block title %}Аудитории — RoomBooking{% endblock %}
+
+{% block content %}
+<h1 class="mb-4">Каталог аудиторий</h1>
+
+<div class="row g-4">
+    {% for room in rooms %}
+        <div class="col-md-4">
+            <div class="card shadow-sm h-100">
+                <div class="card-body">
+                    <h5 class="card-title">{{ room.name }}</h5>
+
+                    <p class="text-secondary mb-2">
+                        <strong>Местоположение:</strong> {{ room.location }}
+                    </p>
+
+                    <p class="mb-2">
+                        <strong>Вместимость:</strong> {{ room.capacity }} чел.
+                    </p>
+
+                    <span class="badge bg-success">Доступна</span>
+
+                    <hr>
+
+                    <strong>Оборудование:</strong>
+                    {% for item in room.equipment.all %}
+                        <div>{{ item.name }} — {{ item.get_condition_display }}</div>
+                    {% empty %}
+                        <p class="text-secondary">Оборудование не указано.</p>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    {% empty %}
+        <div class="col-12">
+            <div class="alert alert-info">
+                Пока аудиторий нет.
+            </div>
+        </div>
+    {% endfor %}
+</div>
+{% endblock %}
