@@ -5,15 +5,17 @@ from django.contrib import messages
 from django.contrib.auth import login, logout
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import AuthenticationForm
-from django.core.exceptions import ValidationError
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from .forms import BookingForm, RegisterForm, RescheduleForm, ResourceFilterForm
+from .forms import (
+    BookingForm, RegisterForm, RescheduleForm, ResourceFilterForm, StatsPeriodForm,
+)
 from .models import Booking, Equipment, Room
-from .selectors import manageable_bookings, search_resources, week_schedule
+from .selectors import booking_stats, manageable_bookings, search_resources, week_schedule
 from .services import cancel_booking, create_booking, reschedule_booking
 
 
@@ -245,3 +247,22 @@ def booking_cancel_view(request, pk):
         raise Http404
     messages.success(request, "Бронирование отменено, ресурс свободен.")
     return redirect("my_bookings")
+
+
+# стата брони для админов
+
+@login_required
+def stats_view(request):
+    if not request.user.is_superuser:
+        raise PermissionDenied
+
+    if request.GET:
+        form = StatsPeriodForm(request.GET)
+    else:
+        date_from, date_to = StatsPeriodForm.default_period()
+        form = StatsPeriodForm({"date_from": date_from.isoformat(), "date_to": date_to.isoformat()})
+
+    stats = None
+    if form.is_valid():
+        stats = booking_stats(form.cleaned_data["date_from"], form.cleaned_data["date_to"])
+    return render(request, "booking/stats.html", {"form": form, "stats": stats})

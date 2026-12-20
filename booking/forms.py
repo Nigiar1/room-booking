@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from django import forms
 from django.contrib.auth import get_user_model
@@ -157,3 +157,20 @@ class ResourceFilterForm(BootstrapForm):
             else:
                 cleaned["starts_at"], cleaned["ends_at"] = starts_at, ends_at
         return cleaned
+
+
+class StatsPeriodForm(BootstrapForm):
+    date_from = forms.DateField(label="С даты", widget=_date_widget())
+    date_to = forms.DateField(label="По дату (включительно)", widget=_date_widget())
+
+    def clean(self):
+        cleaned = super().clean()
+        date_from, date_to = cleaned.get("date_from"), cleaned.get("date_to")
+        if date_from and date_to and date_to < date_from:
+            self.add_error("date_to", "Конец периода не может быть раньше начала.")
+        return cleaned
+
+    @staticmethod
+    def default_period():
+        today = timezone.localdate()
+        return today - timedelta(days=30), today

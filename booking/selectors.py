@@ -1,6 +1,7 @@
 # изменение брони через booking.services
 from datetime import datetime, time, timedelta
 
+from django.db.models import Count, Q
 from django.utils import timezone
 
 from .models import Booking, Equipment, Room
@@ -12,10 +13,12 @@ def day_bounds(day):
     end = timezone.make_aware(datetime.combine(day + timedelta(days=1), time.min), tz)
     return start, end
 
+
 def manageable_bookings(user):
     # ограничения управления доступности брони
     bookings = Booking.objects.select_related("room", "equipment", "responsible")
     return bookings if user.is_superuser else bookings.filter(responsible=user)
+
 
 def search_resources(
     *, kind="", query="", min_capacity=None, category="",
@@ -62,6 +65,7 @@ def search_resources(
         ]
     return rooms, equipment
 
+
 def week_schedule(resource, week_start):
     # возврат инфы по броням на неделю
     range_start, _ = day_bounds(week_start)
@@ -82,3 +86,43 @@ def week_schedule(resource, week_start):
             "bookings": [b for b in bookings if b.starts_at < day_end and b.ends_at > day_start],
         })
     return days
+
+
+def _share(cancelled, total):
+    return round(cancelled * 100 / total, 1) if total else None
+
+
+def booking_stats(date_from, date_to):
+    # стата брони по аудиториям и для отмененных
+    period_start, _ = day_bounds(date_from)
+    _, period_end = day_bounds(date_to)
+    in_period = Q(bookings__starts_at__gte=period_start, bookings__starts_at__lt=period_end)
+
+    rooms = Room.objects.annotate(
+        total=Count("bookings", filter=in_period),
+        cancelled=Count(
+            "bookings", filter=in_period & Q(bookings__status=Booking.Status.CANCELLED)
+        ),
+    ).order_by("-total", "location", "name")
+    rows = [
+        {"name": str(r), "total": r.total, "cancelled": r.cancelled,
+         "active": r.total - r.cancelled, "share": _share(r.cancelled, r.total)}
+        for r in rooms
+    ]
+
+    period = Booking.objects.filter(starts_at__gte=period_start, starts_at__lt=period_end)
+    equipment = period.filter(equipment__isnull=False).aggregate(
+        total=Count("pk"), cancelled=Count("pk", filter=Q(status=Booking.Status.CANCELLED))
+    )
+    rows.append({
+        "name": "Оборудование (все позиции)", "total": equipment["total"],
+        "cancelled": equipment["cancelled"], "active": equipment["total"] - equipment["cancelled"],
+        "share": _share(equipment["cancelled"], equipment["total"]),
+    })
+
+    total = sum(r["total"] for r in rows)
+    cancelled = sum(r["cancelled"] for r in rows)
+    return {
+        "rows": rows, "total": total, "cancelled": cancelled,
+        "active": total - cancelled, "share": _share(cancelled, total),
+    }

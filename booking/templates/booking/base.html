@@ -25,6 +25,10 @@
                     <a class="nav-link text-white" href="{% url 'resources' %}">Поиск</a>
                     <a class="nav-link text-white" href="{% url 'booking_create' %}">Забронировать</a>
                     <a class="nav-link text-white" href="{% url 'my_bookings' %}">Мои брони</a>
+                    {% if user.is_superuser %}
+                        <a class="nav-link text-white" href="{% url 'stats' %}">Статистика</a>
+                        <a class="nav-link text-white" href="{% url 'admin:index' %}">Админка</a>
+                    {% endif %}
                 {% endif %}
             </div>
 

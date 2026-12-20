@@ -1,0 +1,76 @@
+{% extends "booking/base.html" %}
+
+{% block title %}Статистика — RoomBooking{% endblock %}
+
+{% block content %}
+<h1 class="h3 mb-4">Статистика бронирований</h1>
+
+<form method="get" class="card card-body shadow-sm mb-4" novalidate>
+    {% for error in form.non_field_errors %}
+        <div class="alert alert-danger" role="alert">{{ error }}</div>
+    {% endfor %}
+    <div class="row g-3 align-items-end">
+        {% for field in form %}
+            <div class="col-12 col-sm-5 col-md-4">
+                <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}
+                {% for error in field.errors %}
+                    <div class="invalid-feedback d-block">{{ error }}</div>
+                {% endfor %}
+            </div>
+        {% endfor %}
+        <div class="col-12 col-sm-2 col-md-4">
+            <button class="btn btn-primary">Показать</button>
+        </div>
+    </div>
+    <div class="form-text mt-2">Заявки учитываются по дате начала бронирования.</div>
+</form>
+
+{% if stats %}
+    <div class="row g-3 mb-4">
+        <div class="col-sm-4"><div class="card shadow-sm"><div class="card-body">
+            <div class="text-secondary">Всего заявок</div><div class="display-6">{{ stats.total }}</div>
+        </div></div></div>
+        <div class="col-sm-4"><div class="card shadow-sm"><div class="card-body">
+            <div class="text-secondary">Отменено</div><div class="display-6">{{ stats.cancelled }}</div>
+        </div></div></div>
+        <div class="col-sm-4"><div class="card shadow-sm"><div class="card-body">
+            <div class="text-secondary">Доля отменённых</div>
+            <div class="display-6">{% if stats.share is None %}—{% else %}{{ stats.share }}%{% endif %}</div>
+        </div></div></div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table align-middle bg-white shadow-sm">
+            <thead>
+                <tr>
+                    <th>Аудитория</th>
+                    <th class="text-end">Всего</th>
+                    <th class="text-end">Активных</th>
+                    <th class="text-end">Отменённых</th>
+                    <th style="min-width: 160px;">Доля отменённых</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for row in stats.rows %}
+                <tr>
+                    <td>{{ row.name }}</td>
+                    <td class="text-end">{{ row.total }}</td>
+                    <td class="text-end">{{ row.active }}</td>
+                    <td class="text-end">{{ row.cancelled }}</td>
+                    <td>
+                        {% if row.share is None %}
+                            <span class="text-secondary">—</span>
+                        {% else %}
+                            <div class="progress" role="progressbar" aria-valuenow="{{ row.share|floatformat:0 }}" aria-valuemin="0" aria-valuemax="100">
+                                <div class="progress-bar bg-danger" style="width: {{ row.share|stringformat:'.1f' }}%">{{ row.share }}%</div>
+                            </div>
+                        {% endif %}
+                    </td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% endif %}
+{% endblock %}
