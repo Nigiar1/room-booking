@@ -1,0 +1,57 @@
+{% extends "booking/base.html" %}
+
+{% block title %}Расписание — {{ resource }}{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+    <div>
+        <h1 class="h3 mb-1">Расписание: {{ resource }}</h1>
+        <p class="text-secondary mb-0">
+            {% if kind == "room" %}
+                Вместимость: {{ resource.capacity }} чел.
+                {% if not resource.is_active %}<span class="badge bg-secondary">Недоступна для бронирования</span>{% endif %}
+            {% else %}
+                {{ resource.category }} · {{ resource.get_condition_display }}
+            {% endif %}
+        </p>
+    </div>
+    {% if kind == "room" and resource.is_active %}
+        <a href="{% url 'booking_create' %}?room={{ resource.pk }}" class="btn btn-primary">Забронировать</a>
+    {% elif kind == "equipment" and resource.condition == "available" %}
+        <a href="{% url 'booking_create' %}?equipment={{ resource.pk }}" class="btn btn-primary">Забронировать</a>
+    {% endif %}
+</div>
+
+<div class="d-flex flex-wrap align-items-center gap-2 mb-4">
+    <a class="btn btn-sm btn-outline-secondary" href="?date={{ prev_week|date:'Y-m-d' }}">&larr; Предыдущая</a>
+    <strong>{{ week_start|date:"d.m.Y" }} – {{ week_end|date:"d.m.Y" }}</strong>
+    <a class="btn btn-sm btn-outline-secondary" href="?date={{ next_week|date:'Y-m-d' }}">Следующая &rarr;</a>
+    <a class="btn btn-sm btn-outline-secondary" href="?">Сегодня</a>
+    <form method="get" class="d-flex gap-2 ms-lg-auto">
+        <input type="date" name="date" value="{{ week_start|date:'Y-m-d' }}" class="form-control form-control-sm">
+        <button class="btn btn-sm btn-outline-primary">Перейти</button>
+    </form>
+</div>
+
+<div class="row g-3">
+    {% for day in days %}
+        <div class="col-md-6 col-xl-4">
+            <div class="card shadow-sm h-100 {% if day.date == today %}border-primary{% endif %}">
+                <div class="card-header bg-white text-capitalize">{{ day.date|date:"l, j E" }}</div>
+                <ul class="list-group list-group-flush">
+                    {% for b in day.bookings %}
+                        <li class="list-group-item d-flex justify-content-between">
+                            <span>{{ b.starts_at|date:"H:i" }} – {{ b.ends_at|date:"H:i" }}</span>
+                            <span class="{% if b.mine %}text-primary fw-semibold{% else %}text-secondary{% endif %}">
+                                {% if b.mine %}Ваша бронь{% else %}{{ b.label }}{% endif %}
+                            </span>
+                        </li>
+                    {% empty %}
+                        <li class="list-group-item text-success">Свободно весь день</li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+    {% endfor %}
+</div>
+{% endblock %}

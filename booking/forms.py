@@ -120,3 +120,40 @@ class BookingForm(IntervalForm):
 
 class RescheduleForm(IntervalForm):
     """изменение даты брони"""
+
+
+class ResourceFilterForm(BootstrapForm):
+    KIND_CHOICES = [("", "Любой"), ("room", "Аудитории"), ("equipment", "Оборудование")]
+
+    kind = forms.ChoiceField(label="Тип ресурса", choices=KIND_CHOICES, required=False)
+    q = forms.CharField(label="Поиск по названию", required=False, max_length=100)
+    min_capacity = forms.IntegerField(label="Вместимость от", min_value=1, required=False)
+    category = forms.ChoiceField(label="Оборудование (категория)", required=False)
+    date = forms.DateField(label="Дата", required=False, widget=_date_widget())
+    start_time = forms.TimeField(label="Свободно с", required=False, widget=_time_widget())
+    end_time = forms.TimeField(label="Свободно до", required=False, widget=_time_widget())
+    only_available = forms.BooleanField(label="Только доступные для брони", required=False)
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        categories = Equipment.objects.order_by("category").values_list(
+            "category", flat=True
+        ).distinct()
+        self.fields["category"].choices = [("", "Любое")] + [(c, c) for c in categories]
+
+    def clean(self):
+        cleaned = super().clean()
+        day, start, end = (cleaned.get(key) for key in ("date", "start_time", "end_time"))
+        given = [value for value in (day, start, end) if value]
+        if given and len(given) < 3:
+            if not self.errors:
+                raise ValidationError(
+                    "Чтобы проверить свободное время, укажите дату, начало и окончание."
+                )
+        elif given:
+            starts_at, ends_at = _combine(day, start), _combine(day, end)
+            if ends_at <= starts_at:
+                self.add_error("end_time", "Время окончания должно быть позже времени начала.")
+            else:
+                cleaned["starts_at"], cleaned["ends_at"] = starts_at, ends_at
+        return cleaned

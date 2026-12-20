@@ -1,3 +1,6 @@
+from datetime import date, timedelta
+from urllib.parse import urlencode
+
 from django.contrib import messages
 from django.contrib.auth import login, logout
 from django.contrib.auth.decorators import login_required
@@ -8,9 +11,9 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from .forms import BookingForm, RegisterForm, RescheduleForm
+from .forms import BookingForm, RegisterForm, RescheduleForm, ResourceFilterForm
 from .models import Booking, Equipment, Room
-from .selectors import manageable_bookings
+from .selectors import manageable_bookings, search_resources, week_schedule
 from .services import cancel_booking, create_booking, reschedule_booking
 
 
@@ -59,7 +62,7 @@ def logout_view(request):
 
 @login_required
 def rooms_view(request):
-    rooms = Room.objects.filter(is_active=True)
+    rooms = Room.objects.filter(is_active=True).prefetch_related("equipment")
 
     return render(request, "booking/rooms.html", {
         "rooms": rooms
@@ -77,6 +80,68 @@ def equipment_view(request):
 
 def home_view(request):
     return render(request, "booking/home.html")
+
+
+# поиск ресурсов
+
+@login_required
+def resources_view(request):
+    # каталог аудиторий и оборудования
+    bound = bool(request.GET)
+    form = ResourceFilterForm(request.GET) if bound else ResourceFilterForm()
+    rooms, equipment, prefill = [], [], ""
+
+    if not bound:
+        rooms, equipment = search_resources()
+    elif form.is_valid():
+        data = form.cleaned_data
+        rooms, equipment = search_resources(
+            kind=data["kind"], query=data["q"], min_capacity=data["min_capacity"],
+            category=data["category"], only_available=data["only_available"],
+            starts_at=data.get("starts_at"), ends_at=data.get("ends_at"),
+        )
+        if data.get("starts_at"):
+            prefill = urlencode({
+                "date": data["date"].isoformat(),
+                "start_time": data["start_time"].strftime("%H:%M"),
+                "end_time": data["end_time"].strftime("%H:%M"),
+            })
+
+    return render(request, "booking/resources.html", {
+        "form": form, "rooms": rooms, "equipment": equipment,
+        "prefill": prefill, "found": len(rooms) + len(equipment),
+    })
+
+
+@login_required
+def schedule_view(request, kind, pk):
+    # календарь расписания на неделю
+    resource = get_object_or_404(Room if kind == "room" else Equipment, pk=pk)
+
+    day = timezone.localdate()
+    if request.GET.get("date"):
+        try:
+            day = date.fromisoformat(request.GET["date"])
+        except ValueError:
+            messages.error(request, "Некорректная дата. Показана текущая неделя.")
+    week_start = day - timedelta(days=day.weekday())
+
+    days = week_schedule(resource, week_start)
+    can_see_names = request.user.is_superuser
+    for entry in days:
+        for booking in entry["bookings"]:
+            booking.mine = booking.responsible_id == request.user.pk
+            booking.label = (
+                booking.responsible.get_username() if can_see_names or booking.mine else "Занято"
+            )
+
+    return render(request, "booking/schedule.html", {
+        "kind": kind, "resource": resource, "days": days,
+        "week_start": week_start, "week_end": week_start + timedelta(days=6),
+        "prev_week": week_start - timedelta(days=7),
+        "next_week": week_start + timedelta(days=7),
+        "today": timezone.localdate(),
+    })
 
 
 # бронь
@@ -107,7 +172,12 @@ def booking_create_view(request):
                 messages.success(request, "Бронирование создано.")
                 return redirect("my_bookings")
     else:
-        form = BookingForm(user=request.user)
+        initial = {key: request.GET[key] for key in ("date", "start_time", "end_time") if key in request.GET}
+        if request.GET.get("room", "").isdigit():
+            initial["resource"] = f"room:{request.GET['room']}"
+        elif request.GET.get("equipment", "").isdigit():
+            initial["resource"] = f"equipment:{request.GET['equipment']}"
+        form = BookingForm(initial=initial, user=request.user)
 
     return render(request, "booking/booking_form.html", {
         "form": form, "title": "Новое бронирование", "submit_label": "Забронировать",

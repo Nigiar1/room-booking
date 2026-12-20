@@ -14,6 +14,7 @@
         <h4 class="mt-4">Добро пожаловать, {{ user.username }}!</h4>
         <p>Вы вошли в систему.</p>
         <div class="d-flex flex-wrap justify-content-center gap-2 mt-3">
+            <a href="{% url 'resources' %}" class="btn btn-outline-dark">Найти ресурс</a>
             <a href="{% url 'booking_create' %}" class="btn btn-primary">Забронировать</a>
             <a href="{% url 'my_bookings' %}" class="btn btn-outline-dark">Мои брони</a>
         </div>

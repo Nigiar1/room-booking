@@ -31,6 +31,10 @@
                         <p class="text-secondary">Оборудование не указано.</p>
                     {% endfor %}
                 </div>
+                <div class="card-footer bg-white border-0 pb-3">
+                    <a href="{% url 'room_schedule' room.pk %}" class="btn btn-sm btn-outline-secondary">Расписание</a>
+                    <a href="{% url 'booking_create' %}?room={{ room.pk }}" class="btn btn-sm btn-primary">Забронировать</a>
+                </div>
             </div>
         </div>
     {% empty %}
