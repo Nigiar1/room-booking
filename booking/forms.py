@@ -29,13 +29,26 @@ def _combine(day, moment):
     return timezone.make_aware(datetime.combine(day, moment), timezone.get_current_timezone())
 
 
+def _date_widget():
+    return forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")
+
+
+def _time_widget():
+    return forms.TimeInput(attrs={"type": "time"}, format="%H:%M")
+
+
 class BootstrapForm(forms.Form):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         for field in self.fields.values():
             widget = field.widget
-            css = "form-select" if isinstance(widget, forms.Select) else "form-control"
+            if isinstance(widget, forms.CheckboxInput):
+                css = "form-check-input"
+            elif isinstance(widget, forms.Select):
+                css = "form-select"
+            else:
+                css = "form-control"
             widget.attrs["class"] = f"{widget.attrs.get('class', '')} {css}".strip()
 
     def add_error(self, field, error):
@@ -46,19 +59,31 @@ class BootstrapForm(forms.Form):
                 widget.attrs["class"] += " is-invalid"
 
 
-class BookingForm(BootstrapForm):
+class IntervalForm(BootstrapForm):
+    # время дата начала конца брони
+
+    date = forms.DateField(label="Дата", widget=_date_widget())
+    start_time = forms.TimeField(label="Время начала", widget=_time_widget())
+    end_time = forms.TimeField(label="Время окончания", widget=_time_widget())
+
+    def clean(self):
+        cleaned = super().clean()
+        day, start, end = (cleaned.get(key) for key in ("date", "start_time", "end_time"))
+        if day and start and end:
+            starts_at, ends_at = _combine(day, start), _combine(day, end)
+            if ends_at <= starts_at:
+                self.add_error("end_time", "Время окончания должно быть позже времени начала.")
+            elif starts_at < timezone.now():
+                self.add_error("date", "Нельзя бронировать на уже прошедшее время.")
+            else:
+                cleaned["starts_at"], cleaned["ends_at"] = starts_at, ends_at
+        return cleaned
+
+
+class BookingForm(IntervalForm):
     field_order = ["resource", "date", "start_time", "end_time", "responsible"]
 
     resource = forms.ChoiceField(label="Ресурс")
-    date = forms.DateField(
-        label="Дата", widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")
-    )
-    start_time = forms.TimeField(
-        label="Время начала", widget=forms.TimeInput(attrs={"type": "time"}, format="%H:%M")
-    )
-    end_time = forms.TimeField(
-        label="Время окончания", widget=forms.TimeInput(attrs={"type": "time"}, format="%H:%M")
-    )
     responsible = forms.ModelChoiceField(
         label="Ответственный", queryset=User.objects.none(), empty_label=None
     )
@@ -92,15 +117,6 @@ class BookingForm(BootstrapForm):
         except (model.DoesNotExist, ValueError):
             raise ValidationError("Выбранный ресурс не найден.")
 
-    def clean(self):
-        cleaned = super().clean()
-        day, start, end = (cleaned.get(key) for key in ("date", "start_time", "end_time"))
-        if day and start and end:
-            starts_at, ends_at = _combine(day, start), _combine(day, end)
-            if ends_at <= starts_at:
-                self.add_error("end_time", "Время окончания должно быть позже времени начала.")
-            elif starts_at < timezone.now():
-                self.add_error("date", "Нельзя бронировать на уже прошедшее время.")
-            else:
-                cleaned["starts_at"], cleaned["ends_at"] = starts_at, ends_at
-        return cleaned
+
+class RescheduleForm(IntervalForm):
+    """изменение даты брони"""

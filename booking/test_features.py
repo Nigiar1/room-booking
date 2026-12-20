@@ -58,14 +58,14 @@ class CreateBookingTests(TestCase):
 
     def test_create_saves_booking(self):
         response = self.post()
-        self.assertRedirects(response, reverse("booking_create"))
+        self.assertRedirects(response, reverse("my_bookings"))
         booking = Booking.objects.get()
         self.assertEqual((booking.room, booking.responsible), (self.room, self.user))
         self.assertEqual(booking.changes.count(), 1)
 
     def test_success_message_is_shown(self):
         self.assertContains(self.post(), "", status_code=302)
-        self.assertContains(self.client.get(reverse("booking_create")), "Бронирование создано.")
+        self.assertContains(self.client.get(reverse("my_bookings")), "Бронирование создано.")
 
     def test_overlap_is_rejected_on_server(self):
         self.existing()

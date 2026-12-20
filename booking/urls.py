@@ -9,5 +9,8 @@ urlpatterns = [
     path("logout/", views.logout_view, name="logout"),
     path("rooms/", views.rooms_view, name="rooms"),
     path("equipment/", views.equipment_view, name="equipment"),
+    path("bookings/", views.my_bookings_view, name="my_bookings"),
     path("bookings/new/", views.booking_create_view, name="booking_create"),
+    path("bookings/<int:pk>/edit/", views.booking_edit_view, name="booking_edit"),
+    path("bookings/<int:pk>/cancel/", views.booking_cancel_view, name="booking_cancel"),
 ]

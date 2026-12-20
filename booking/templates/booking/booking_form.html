@@ -7,13 +7,21 @@
     <div class="col-md-8 col-lg-6">
         <h1 class="h3 mb-4">{{ title }}</h1>
 
+        {% if booking %}
+            <p class="text-secondary">
+                Ресурс: <strong>{{ booking.resource }}</strong><br>
+                Ответственный: {{ booking.responsible.get_username }}<br>
+                Сейчас: {{ booking.starts_at|date:"d.m.Y H:i" }} – {{ booking.ends_at|date:"H:i" }}
+            </p>
+        {% endif %}
+
         <div class="card shadow-sm">
             <div class="card-body">
                 <form method="post" novalidate>
                     {% csrf_token %}
                     {% include "booking/_form_fields.html" %}
                     <button class="btn btn-primary">{{ submit_label }}</button>
-                    <a href="{% url 'home' %}" class="btn btn-outline-secondary">Отмена</a>
+                    <a href="{% url 'my_bookings' %}" class="btn btn-outline-secondary">Назад</a>
                 </form>
             </div>
         </div>

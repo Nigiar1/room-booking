@@ -23,6 +23,7 @@
                 <a class="nav-link text-white" href="{% url 'equipment' %}">Оборудование</a>
                 {% if user.is_authenticated %}
                     <a class="nav-link text-white" href="{% url 'booking_create' %}">Забронировать</a>
+                    <a class="nav-link text-white" href="{% url 'my_bookings' %}">Мои брони</a>
                 {% endif %}
             </div>
 

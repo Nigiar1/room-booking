@@ -1,0 +1,72 @@
+{% extends "booking/base.html" %}
+
+{% block title %}Мои брони — RoomBooking{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <h1 class="h3 mb-0">{% if scope == "all" %}Все бронирования{% else %}Мои бронирования{% endif %}</h1>
+    <a href="{% url 'booking_create' %}" class="btn btn-primary">Новое бронирование</a>
+</div>
+
+<div class="btn-group mb-3" role="group" aria-label="Фильтр по статусу">
+    <a class="btn btn-sm btn-outline-secondary {% if not status %}active{% endif %}"
+       href="?{% if scope == 'all' %}scope=all{% endif %}">Все</a>
+    <a class="btn btn-sm btn-outline-secondary {% if status == 'active' %}active{% endif %}"
+       href="?status=active{% if scope == 'all' %}&scope=all{% endif %}">Активные</a>
+    <a class="btn btn-sm btn-outline-secondary {% if status == 'cancelled' %}active{% endif %}"
+       href="?status=cancelled{% if scope == 'all' %}&scope=all{% endif %}">Отменённые</a>
+</div>
+{% if user.is_superuser %}
+    <div class="mb-3">
+        {% if scope == "all" %}
+            <a href="?{% if status %}status={{ status }}{% endif %}">Показать только мои</a>
+        {% else %}
+            <a href="?scope=all{% if status %}&status={{ status }}{% endif %}">Показать брони всех пользователей</a>
+        {% endif %}
+    </div>
+{% endif %}
+
+<div class="table-responsive">
+    <table class="table table-hover align-middle bg-white shadow-sm">
+        <thead>
+            <tr>
+                <th>Ресурс</th>
+                <th>Дата</th>
+                <th>Время</th>
+                {% if scope == "all" %}<th>Ответственный</th>{% endif %}
+                <th>Статус</th>
+                <th class="text-end">Действия</th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for b in bookings %}
+            <tr>
+                <td>{{ b.resource }}</td>
+                <td>{{ b.starts_at|date:"d.m.Y" }}</td>
+                <td>{{ b.starts_at|date:"H:i" }} – {{ b.ends_at|date:"H:i" }}</td>
+                {% if scope == "all" %}<td>{{ b.responsible.get_username }}</td>{% endif %}
+                <td>
+                    {% if b.status == "active" %}
+                        <span class="badge bg-success">{{ b.get_status_display }}</span>
+                    {% else %}
+                        <span class="badge bg-secondary">{{ b.get_status_display }}</span>
+                    {% endif %}
+                </td>
+                <td class="text-end text-nowrap">
+                    {% if b.status == "active" and b.ends_at > now %}
+                        <a href="{% url 'booking_edit' b.pk %}" class="btn btn-sm btn-outline-primary">Изменить</a>
+                        <form method="post" action="{% url 'booking_cancel' b.pk %}" class="d-inline"
+                              onsubmit="return confirm('Отменить бронирование?');">
+                            {% csrf_token %}
+                            <button class="btn btn-sm btn-outline-danger">Отменить</button>
+                        </form>
+                    {% endif %}
+                </td>
+            </tr>
+        {% empty %}
+            <tr><td colspan="6" class="text-center text-secondary py-4">Бронирований пока нет.</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

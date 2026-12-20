@@ -13,7 +13,10 @@
     {% if user.is_authenticated %}
         <h4 class="mt-4">Добро пожаловать, {{ user.username }}!</h4>
         <p>Вы вошли в систему.</p>
-        <a href="{% url 'booking_create' %}" class="btn btn-primary mt-2">Забронировать</a>
+        <div class="d-flex flex-wrap justify-content-center gap-2 mt-3">
+            <a href="{% url 'booking_create' %}" class="btn btn-primary">Забронировать</a>
+            <a href="{% url 'my_bookings' %}" class="btn btn-outline-dark">Мои брони</a>
+        </div>
     {% else %}
         <div class="mt-4">
             <a href="{% url 'register' %}" class="btn btn-primary btn-lg me-2">Зарегистрироваться</a>
