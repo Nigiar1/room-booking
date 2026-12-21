@@ -1,36 +1,131 @@
+
 {% extends "booking/base.html" %}
 
 {% block title %}Оборудование — RoomBooking{% endblock %}
 
 {% block content %}
-<h1 class="mb-4">Каталог оборудования</h1>
+<style>
+    .page-header {
+        margin-bottom: 32px;
+    }
+
+    .page-header h1 {
+        font-size: 30px;
+        font-weight: 750;
+        letter-spacing: -0.7px;
+        margin-bottom: 8px;
+    }
+
+    .page-description {
+        color: #94a3b8;
+        font-size: 15px;
+        margin: 0;
+    }
+
+    .equipment-card {
+        height: 100%;
+        background: #151f32;
+        border: 1px solid #26354d;
+        border-radius: 16px;
+        transition: .2s ease;
+    }
+
+    .equipment-card:hover {
+        transform: translateY(-4px);
+        border-color: #3b82f6;
+        box-shadow: 0 12px 30px rgba(0, 0, 0, .2);
+    }
+
+    .equipment-card .card-body {
+        padding: 24px;
+    }
+
+    .equipment-name {
+        font-size: 19px;
+        font-weight: 700;
+        margin-bottom: 22px;
+    }
+
+    .equipment-info {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        padding: 12px 0;
+        border-bottom: 1px solid #26354d;
+    }
+
+    .equipment-info:last-child {
+        border-bottom: none;
+    }
+
+    .equipment-label {
+        color: #94a3b8;
+        font-size: 12px;
+    }
+
+    .equipment-value {
+        color: #e2e8f0;
+        font-size: 14px;
+        font-weight: 500;
+    }
+
+    .empty-state {
+        background: #151f32;
+        border: 1px solid #26354d;
+        border-radius: 14px;
+        padding: 35px;
+        text-align: center;
+        color: #94a3b8;
+    }
+</style>
+
+<div class="page-header">
+    <h1>Каталог оборудования</h1>
+    <p class="page-description">
+        Список оборудования, его состояние и расположение
+    </p>
+</div>
 
 <div class="row g-4">
     {% for item in equipment %}
-        <div class="col-md-4">
-            <div class="card shadow-sm h-100">
+        <div class="col-md-6 col-xl-4">
+            <div class="card equipment-card">
                 <div class="card-body">
-                    <h5 class="card-title">{{ item.name }}</h5>
+                    <h5 class="equipment-name">{{ item.name }}</h5>
 
-                    <p><strong>Инвентарный номер:</strong> {{ item.inventory_number }}</p>
-                    <p><strong>Категория:</strong> {{ item.category }}</p>
-                    <p><strong>Состояние:</strong> {{ item.get_condition_display }}</p>
+                    <div class="equipment-info">
+                        <span class="equipment-label">Инвентарный номер</span>
+                        <span class="equipment-value">{{ item.inventory_number }}</span>
+                    </div>
 
-                    <p>
-                        <strong>Аудитория:</strong>
-                        {% if item.room %}
-                            {{ item.room.name }}
-                        {% else %}
-                            Не привязано
-                        {% endif %}
-                    </p>
+                    <div class="equipment-info">
+                        <span class="equipment-label">Категория</span>
+                        <span class="equipment-value">{{ item.category }}</span>
+                    </div>
+
+                    <div class="equipment-info">
+                        <span class="equipment-label">Состояние</span>
+                        <span class="equipment-value">{{ item.get_condition_display }}</span>
+                    </div>
+
+                    <div class="equipment-info">
+                        <span class="equipment-label">Аудитория</span>
+                        <span class="equipment-value">
+                            {% if item.room %}
+                                {{ item.room.name }}
+                            {% else %}
+                                Не привязано
+                            {% endif %}
+                        </span>
+                    </div>
                 </div>
             </div>
         </div>
     {% empty %}
         <div class="col-12">
-            <div class="alert alert-info">
-                Пока оборудования нет.
+            <div class="empty-state">
+                <h5 class="text-white mb-2">Оборудования пока нет</h5>
+                <p class="mb-0">Добавленное оборудование появится здесь.</p>
             </div>
         </div>
     {% endfor %}

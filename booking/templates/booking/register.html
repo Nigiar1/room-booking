@@ -4,39 +4,197 @@
 {% block title %}Регистрация — RoomBooking{% endblock %}
 
 {% block content %}
-<div class="row justify-content-center">
-    <div class="col-md-6">
-        <div class="card shadow-sm">
-            <div class="card-body p-4">
-                <h2 class="text-center mb-4">Создание аккаунта</h2>
 
-                <form method="post">
-                    {% csrf_token %}
+<style>
+    .auth-wrapper {
+        min-height: 75vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
 
-                    {{ form.non_field_errors }}
+    .auth-card {
+        width: 100%;
+        max-width: 470px;
+        background: #151f32;
+        border: 1px solid #26354d;
+        border-radius: 18px;
+        padding: 38px;
+        box-shadow: 0 15px 45px rgba(0, 0, 0, 0.25);
+    }
 
-                    {% for field in form %}
-                        <div class="mb-3">
-                            <label class="form-label">{{ field.label }}</label>
-                            {{ field }}
-                            {% if field.help_text %}
-                                <div class="form-text">{{ field.help_text }}</div>
-                            {% endif %}
-                            {{ field.errors }}
-                        </div>
-                    {% endfor %}
+    .auth-icon {
+        width: 58px;
+        height: 58px;
+        background: rgba(59, 130, 246, 0.15);
+        color: #60a5fa;
+        border-radius: 16px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 26px;
+        margin: 0 auto 20px;
+    }
 
-                    <button type="submit" class="btn btn-primary w-100">
-                        Зарегистрироваться
-                    </button>
-                </form>
+    .auth-title {
+        text-align: center;
+        font-size: 27px;
+        font-weight: 750;
+        color: #f8fafc;
+        margin-bottom: 8px;
+    }
 
-                <p class="text-center mt-3 mb-0">
-                    Уже есть аккаунт?
-                    <a href="{% url 'login' %}">Войти</a>
-                </p>
-            </div>
-        </div>
+    .auth-subtitle {
+        text-align: center;
+        color: #94a3b8;
+        font-size: 14px;
+        margin-bottom: 30px;
+    }
+
+    .auth-card .form-label {
+        display: block;
+        color: #dbeafe;
+        font-weight: 600;
+        font-size: 14px;
+        margin-bottom: 8px;
+    }
+
+    .auth-card input {
+        display: block;
+        width: 100%;
+        background: #0b1425 !important;
+        color: #f8fafc !important;
+        border: 1px solid #34445e !important;
+        border-radius: 10px !important;
+        padding: 12px 14px !important;
+        outline: none;
+        box-shadow: none !important;
+    }
+
+    .auth-card input:focus {
+        border-color: #3b82f6 !important;
+        box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15) !important;
+    }
+
+    .auth-card input::placeholder {
+        color: #718096 !important;
+    }
+
+    .auth-card input:-webkit-autofill,
+    .auth-card input:-webkit-autofill:hover,
+    .auth-card input:-webkit-autofill:focus {
+        -webkit-text-fill-color: #f8fafc !important;
+        -webkit-box-shadow: 0 0 0 1000px #0b1425 inset !important;
+        transition: background-color 9999s ease-in-out 0s;
+    }
+
+    .auth-card .form-text,
+    .auth-card .helptext {
+        color: #94a3b8 !important;
+        font-size: 12px;
+        margin-top: 7px;
+    }
+
+    .auth-card ul {
+        color: #94a3b8;
+        font-size: 12px;
+        padding-left: 18px;
+        margin-top: 7px;
+    }
+
+    .auth-card .errorlist {
+        color: #f87171 !important;
+        font-size: 13px;
+        margin-top: 7px;
+        padding-left: 18px;
+    }
+
+    .auth-button {
+        width: 100%;
+        padding: 13px;
+        border: none;
+        border-radius: 10px;
+        background: #3b82f6;
+        color: white;
+        font-weight: 700;
+        margin-top: 12px;
+        transition: 0.2s;
+    }
+
+    .auth-button:hover {
+        background: #2563eb;
+        transform: translateY(-1px);
+    }
+
+    .auth-footer {
+        color: #94a3b8;
+        text-align: center;
+        font-size: 14px;
+        margin-top: 24px;
+        margin-bottom: 0;
+    }
+
+    .auth-footer a {
+        color: #60a5fa;
+        font-weight: 600;
+        text-decoration: none;
+    }
+
+    .auth-footer a:hover {
+        color: #93c5fd;
+    }
+
+    @media (max-width: 576px) {
+        .auth-card {
+            padding: 25px 20px;
+        }
+    }
+</style>
+
+<div class="auth-wrapper">
+    <div class="auth-card">
+
+
+        <h1 class="auth-title">Создание аккаунта</h1>
+
+        <p class="auth-subtitle">
+            Зарегистрируйтесь, чтобы пользоваться RoomBooking
+        </p>
+
+        <form method="post">
+            {% csrf_token %}
+
+            {{ form.non_field_errors }}
+
+            {% for field in form %}
+                <div class="mb-3">
+
+                    <label class="form-label" for="{{ field.id_for_label }}">
+                        {{ field.label }}
+                    </label>
+
+                    {{ field }}
+
+                    {% if field.help_text %}
+                        <div class="form-text">{{ field.help_text|safe }}</div>
+                    {% endif %}
+
+                    {{ field.errors }}
+
+                </div>
+            {% endfor %}
+
+            <button type="submit" class="auth-button">
+                Зарегистрироваться
+            </button>
+        </form>
+
+        <p class="auth-footer">
+            Уже есть аккаунт?
+            <a href="{% url 'login' %}">Войти</a>
+        </p>
+
     </div>
 </div>
+
 {% endblock %}

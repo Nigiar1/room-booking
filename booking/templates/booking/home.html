@@ -5,23 +5,45 @@
 
 {% block content %}
 <div class="text-center">
-    <h1 class="display-5 fw-bold">Бронирование аудиторий и оборудования</h1>
-    <p class="lead text-secondary mt-3">
+    <h1 class="display-5 fw-bold text-white">
+        Бронирование аудиторий и оборудования
+    </h1>
+
+    <p class="lead mt-3" style="color: #ffffff;">
         Система для удобного поиска и бронирования учебных ресурсов.
     </p>
 
     {% if user.is_authenticated %}
-        <h4 class="mt-4">Добро пожаловать, {{ user.username }}!</h4>
-        <p>Вы вошли в систему.</p>
+        <h4 class="mt-4 text-white">
+            Добро пожаловать, {{ user.username }}!
+        </h4>
+
+        <p style="color: #ffffff;">
+            Вы вошли в систему.
+        </p>
+
         <div class="d-flex flex-wrap justify-content-center gap-2 mt-3">
-            <a href="{% url 'resources' %}" class="btn btn-outline-dark">Найти ресурс</a>
-            <a href="{% url 'booking_create' %}" class="btn btn-primary">Забронировать</a>
-            <a href="{% url 'my_bookings' %}" class="btn btn-outline-dark">Мои брони</a>
+            <a href="{% url 'resources' %}" class="btn btn-outline-light">
+                Найти ресурс
+            </a>
+
+            <a href="{% url 'booking_create' %}" class="btn btn-primary">
+                Забронировать
+            </a>
+
+            <a href="{% url 'my_bookings' %}" class="btn btn-outline-light">
+                Мои брони
+            </a>
         </div>
     {% else %}
         <div class="mt-4">
-            <a href="{% url 'register' %}" class="btn btn-primary btn-lg me-2">Зарегистрироваться</a>
-            <a href="{% url 'login' %}" class="btn btn-outline-dark btn-lg">Войти</a>
+            <a href="{% url 'register' %}" class="btn btn-primary btn-lg me-2">
+                Зарегистрироваться
+            </a>
+
+            <a href="{% url 'login' %}" class="btn btn-outline-light btn-lg">
+                Войти
+            </a>
         </div>
     {% endif %}
 </div>

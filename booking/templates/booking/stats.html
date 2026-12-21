@@ -1,76 +1,316 @@
+
 {% extends "booking/base.html" %}
 
 {% block title %}Статистика — RoomBooking{% endblock %}
 
 {% block content %}
-<h1 class="h3 mb-4">Статистика бронирований</h1>
+<style>
+    .stats-header {
+        margin-bottom: 28px;
+    }
 
-<form method="get" class="card card-body shadow-sm mb-4" novalidate>
+    .stats-header h1 {
+        font-size: 30px;
+        font-weight: 750;
+        letter-spacing: -.7px;
+        margin-bottom: 8px;
+    }
+
+    .stats-subtitle {
+        color: #94a3b8;
+        font-size: 14px;
+    }
+
+    .stats-filter {
+        background: #151f32;
+        border: 1px solid #26354d;
+        border-radius: 14px;
+        padding: 22px;
+        margin-bottom: 26px;
+    }
+
+    .stats-filter .form-label {
+        color: #cbd5e1;
+        font-size: 13px;
+        font-weight: 600;
+    }
+
+    .stats-filter .form-control,
+    .stats-filter .form-select {
+        background: #0b1425;
+        color: #f1f5f9;
+        border: 1px solid #34445e;
+        border-radius: 9px;
+        padding: 10px 12px;
+    }
+
+    .stats-filter .form-control:focus,
+    .stats-filter .form-select:focus {
+        border-color: #3b82f6;
+        box-shadow: 0 0 0 3px rgba(59, 130, 246, .15);
+    }
+
+    .stats-hint {
+        color: #718096;
+        font-size: 12px;
+        margin-top: 14px;
+    }
+
+    .stat-card {
+        height: 100%;
+        background: #151f32;
+        border: 1px solid #26354d;
+        border-radius: 14px;
+        padding: 23px;
+        transition: .2s ease;
+    }
+
+    .stat-card:hover {
+        border-color: #405b83;
+        transform: translateY(-2px);
+    }
+
+    .stat-label {
+        color: #94a3b8;
+        font-size: 13px;
+        font-weight: 550;
+        margin-bottom: 13px;
+    }
+
+    .stat-value {
+        color: #f8fafc;
+        font-size: 34px;
+        font-weight: 750;
+        line-height: 1;
+    }
+
+    .stat-card.cancelled .stat-value {
+        color: #f87171;
+    }
+
+    .stat-card.share .stat-value {
+        color: #60a5fa;
+    }
+
+    .stats-table-card {
+        background: #151f32;
+        border: 1px solid #26354d;
+        border-radius: 14px;
+        overflow: hidden;
+    }
+
+    .stats-table-title {
+        padding: 20px 22px;
+        border-bottom: 1px solid #26354d;
+        color: #f1f5f9;
+        font-size: 16px;
+        font-weight: 700;
+    }
+
+    .stats-table {
+        margin-bottom: 0;
+        color: #e2e8f0;
+        --bs-table-bg: transparent;
+        --bs-table-color: #e2e8f0;
+        --bs-table-border-color: #26354d;
+    }
+
+    .stats-table thead th {
+        background: #1b2940;
+        color: #94a3b8;
+        font-size: 11px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: .5px;
+        padding: 15px 18px;
+        white-space: nowrap;
+    }
+
+    .stats-table tbody td {
+        padding: 17px 18px;
+        font-size: 13px;
+        vertical-align: middle;
+    }
+
+    .stats-table tbody tr:hover {
+        background: rgba(59, 130, 246, .05);
+    }
+
+    .stats-table .room-name {
+        color: #f1f5f9;
+        font-weight: 650;
+    }
+
+    .stats-number {
+        font-weight: 650;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .stats-progress {
+        height: 8px;
+        min-width: 130px;
+        background: #29364b;
+        border-radius: 20px;
+        overflow: hidden;
+    }
+
+    .stats-progress .progress-bar {
+        border-radius: 20px;
+    }
+
+    .stats-empty {
+        color: #94a3b8;
+        text-align: center;
+        padding: 35px 20px;
+    }
+
+    @media (max-width: 575px) {
+        .stats-header h1 {
+            font-size: 25px;
+        }
+
+        .stat-card {
+            padding: 18px;
+        }
+
+        .stat-value {
+            font-size: 29px;
+        }
+    }
+</style>
+
+<div class="stats-header">
+    <h1>Статистика бронирований</h1>
+    <p class="stats-subtitle mb-0">
+        Анализ заявок, активности и отмен бронирований.
+    </p>
+</div>
+
+<form method="get" class="stats-filter" novalidate>
     {% for error in form.non_field_errors %}
         <div class="alert alert-danger" role="alert">{{ error }}</div>
     {% endfor %}
+
     <div class="row g-3 align-items-end">
         {% for field in form %}
             <div class="col-12 col-sm-5 col-md-4">
-                <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                <label class="form-label" for="{{ field.id_for_label }}">
+                    {{ field.label }}
+                </label>
+
                 {{ field }}
+
                 {% for error in field.errors %}
                     <div class="invalid-feedback d-block">{{ error }}</div>
                 {% endfor %}
             </div>
         {% endfor %}
+
         <div class="col-12 col-sm-2 col-md-4">
-            <button class="btn btn-primary">Показать</button>
+            <button class="btn btn-primary px-4">
+                Показать
+            </button>
         </div>
     </div>
-    <div class="form-text mt-2">Заявки учитываются по дате начала бронирования.</div>
+
+    <div class="stats-hint">
+        Заявки учитываются по дате начала бронирования.
+    </div>
 </form>
 
 {% if stats %}
     <div class="row g-3 mb-4">
-        <div class="col-sm-4"><div class="card shadow-sm"><div class="card-body">
-            <div class="text-secondary">Всего заявок</div><div class="display-6">{{ stats.total }}</div>
-        </div></div></div>
-        <div class="col-sm-4"><div class="card shadow-sm"><div class="card-body">
-            <div class="text-secondary">Отменено</div><div class="display-6">{{ stats.cancelled }}</div>
-        </div></div></div>
-        <div class="col-sm-4"><div class="card shadow-sm"><div class="card-body">
-            <div class="text-secondary">Доля отменённых</div>
-            <div class="display-6">{% if stats.share is None %}—{% else %}{{ stats.share }}%{% endif %}</div>
-        </div></div></div>
+        <div class="col-sm-4">
+            <div class="stat-card">
+                <div class="stat-label">Всего заявок</div>
+                <div class="stat-value">{{ stats.total }}</div>
+            </div>
+        </div>
+
+        <div class="col-sm-4">
+            <div class="stat-card cancelled">
+                <div class="stat-label">Отменено</div>
+                <div class="stat-value">{{ stats.cancelled }}</div>
+            </div>
+        </div>
+
+        <div class="col-sm-4">
+            <div class="stat-card share">
+                <div class="stat-label">Доля отменённых</div>
+                <div class="stat-value">
+                    {% if stats.share is None %}
+                        —
+                    {% else %}
+                        {{ stats.share }}%
+                    {% endif %}
+                </div>
+            </div>
+        </div>
     </div>
 
-    <div class="table-responsive">
-        <table class="table align-middle bg-white shadow-sm">
-            <thead>
-                <tr>
-                    <th>Аудитория</th>
-                    <th class="text-end">Всего</th>
-                    <th class="text-end">Активных</th>
-                    <th class="text-end">Отменённых</th>
-                    <th style="min-width: 160px;">Доля отменённых</th>
-                </tr>
-            </thead>
-            <tbody>
-            {% for row in stats.rows %}
-                <tr>
-                    <td>{{ row.name }}</td>
-                    <td class="text-end">{{ row.total }}</td>
-                    <td class="text-end">{{ row.active }}</td>
-                    <td class="text-end">{{ row.cancelled }}</td>
-                    <td>
-                        {% if row.share is None %}
-                            <span class="text-secondary">—</span>
-                        {% else %}
-                            <div class="progress" role="progressbar" aria-valuenow="{{ row.share|floatformat:0 }}" aria-valuemin="0" aria-valuemax="100">
-                                <div class="progress-bar bg-danger" style="width: {{ row.share|stringformat:'.1f' }}%">{{ row.share }}%</div>
-                            </div>
-                        {% endif %}
-                    </td>
-                </tr>
-            {% endfor %}
-            </tbody>
-        </table>
+    <div class="stats-table-card">
+        <div class="stats-table-title">
+            Статистика по аудиториям
+        </div>
+
+        <div class="table-responsive">
+            <table class="table stats-table align-middle">
+                <thead>
+                    <tr>
+                        <th>Аудитория</th>
+                        <th class="text-end">Всего</th>
+                        <th class="text-end">Активных</th>
+                        <th class="text-end">Отменённых</th>
+                        <th style="min-width: 160px;">Доля отменённых</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for row in stats.rows %}
+                        <tr>
+                            <td class="room-name">{{ row.name }}</td>
+
+                            <td class="text-end stats-number">
+                                {{ row.total }}
+                            </td>
+
+                            <td class="text-end stats-number">
+                                {{ row.active }}
+                            </td>
+
+                            <td class="text-end stats-number">
+                                {{ row.cancelled }}
+                            </td>
+
+                            <td>
+                                {% if row.share is None %}
+                                    <span class="text-secondary">—</span>
+                                {% else %}
+                                    <div class="progress stats-progress"
+                                         role="progressbar"
+                                         aria-valuenow="{{ row.share|floatformat:0 }}"
+                                         aria-valuemin="0"
+                                         aria-valuemax="100">
+                                        <div class="progress-bar bg-danger"
+                                             style="width: {{ row.share|stringformat:'.1f' }}%">
+                                        </div>
+                                    </div>
+                                    <small class="text-secondary">
+                                        {{ row.share }}%
+                                    </small>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% empty %}
+                        <tr>
+                            <td colspan="5" class="stats-empty">
+                                Нет данных для отображения.
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
     </div>
 {% endif %}
 {% endblock %}

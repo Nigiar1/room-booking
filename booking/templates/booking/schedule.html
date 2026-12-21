@@ -1,55 +1,269 @@
+
 {% extends "booking/base.html" %}
 
 {% block title %}Расписание — {{ resource }}{% endblock %}
 
 {% block content %}
-<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
-    <div>
-        <h1 class="h3 mb-1">Расписание: {{ resource }}</h1>
-        <p class="text-secondary mb-0">
-            {% if kind == "room" %}
-                Вместимость: {{ resource.capacity }} чел.
-                {% if not resource.is_active %}<span class="badge bg-secondary">Недоступна для бронирования</span>{% endif %}
-            {% else %}
-                {{ resource.category }} · {{ resource.get_condition_display }}
-            {% endif %}
-        </p>
+<style>
+    .schedule-header {
+        margin-bottom: 30px;
+    }
+
+    .schedule-header h1 {
+        font-size: 30px;
+        font-weight: 750;
+        letter-spacing: -.7px;
+        margin-bottom: 10px;
+    }
+
+    .schedule-description {
+        color: #94a3b8;
+        font-size: 14px;
+    }
+
+    .schedule-toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 12px;
+        background: #151f32;
+        border: 1px solid #26354d;
+        border-radius: 14px;
+        padding: 18px;
+        margin-bottom: 26px;
+    }
+
+    .schedule-toolbar .btn {
+        border-radius: 8px;
+        font-size: 13px;
+        font-weight: 600;
+        padding: 9px 13px;
+    }
+
+    .week-range {
+        color: #f1f5f9;
+        font-size: 15px;
+        font-weight: 700;
+        white-space: nowrap;
+    }
+
+    .schedule-date-form {
+        display: flex;
+        gap: 8px;
+        margin-left: auto;
+    }
+
+    .schedule-date-form input {
+        max-width: 165px;
+        background: #0b1425;
+        color: white;
+        border: 1px solid #34445e;
+        border-radius: 8px;
+        padding: 8px 10px;
+    }
+
+    .schedule-date-form input:focus {
+        border-color: #3b82f6;
+        box-shadow: 0 0 0 3px rgba(59, 130, 246, .15);
+        outline: none;
+    }
+
+    .day-card {
+        height: 100%;
+        background: #151f32;
+        border: 1px solid #26354d;
+        border-radius: 14px;
+        overflow: hidden;
+        transition: .2s ease;
+    }
+
+    .day-card:hover {
+        border-color: #405b83;
+    }
+
+    .day-card.today {
+        border: 1px solid #3b82f6;
+        box-shadow: 0 0 0 1px rgba(59, 130, 246, .12);
+    }
+
+    .day-card-header {
+        background: #1b2940;
+        border-bottom: 1px solid #26354d;
+        padding: 17px 20px;
+        color: #e2e8f0;
+        font-size: 14px;
+        font-weight: 650;
+        text-transform: capitalize;
+    }
+
+    .today-label {
+        display: inline-block;
+        margin-left: 7px;
+        color: #60a5fa;
+        font-size: 11px;
+        font-weight: 700;
+    }
+
+    .day-card-body {
+        padding: 12px;
+    }
+
+    .booking-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+        padding: 13px 12px;
+        border-radius: 9px;
+        background: #101a2d;
+        margin-bottom: 8px;
+    }
+
+    .booking-item:last-child {
+        margin-bottom: 0;
+    }
+
+    .booking-time {
+        color: #e2e8f0;
+        font-size: 13px;
+        font-weight: 650;
+        white-space: nowrap;
+    }
+
+    .booking-owner {
+        color: #94a3b8;
+        font-size: 12px;
+        text-align: right;
+    }
+
+    .booking-owner.mine {
+        color: #60a5fa;
+        font-weight: 650;
+    }
+
+    .free-day {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 75px;
+        color: #4ade80;
+        background: rgba(34, 197, 94, .08);
+        border-radius: 9px;
+        font-size: 13px;
+        font-weight: 600;
+    }
+
+    @media (max-width: 767px) {
+        .schedule-date-form {
+            margin-left: 0;
+            width: 100%;
+        }
+
+        .schedule-date-form input {
+            flex: 1;
+            max-width: none;
+        }
+    }
+</style>
+
+<div class="schedule-header">
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
+        <div>
+            <h1>Расписание: {{ resource }}</h1>
+
+            <div class="schedule-description">
+                {% if kind == "room" %}
+                    Вместимость: {{ resource.capacity }} чел.
+
+                    {% if not resource.is_active %}
+                        <span class="badge bg-secondary">
+                            Недоступна для бронирования
+                        </span>
+                    {% endif %}
+                {% else %}
+                    {{ resource.category }} · {{ resource.get_condition_display }}
+                {% endif %}
+            </div>
+        </div>
+
+        {% if kind == "room" and resource.is_active %}
+            <a href="{% url 'booking_create' %}?room={{ resource.pk }}"
+               class="btn btn-primary">
+                Забронировать
+            </a>
+        {% elif kind == "equipment" and resource.condition == "available" %}
+            <a href="{% url 'booking_create' %}?equipment={{ resource.pk }}"
+               class="btn btn-primary">
+                Забронировать
+            </a>
+        {% endif %}
     </div>
-    {% if kind == "room" and resource.is_active %}
-        <a href="{% url 'booking_create' %}?room={{ resource.pk }}" class="btn btn-primary">Забронировать</a>
-    {% elif kind == "equipment" and resource.condition == "available" %}
-        <a href="{% url 'booking_create' %}?equipment={{ resource.pk }}" class="btn btn-primary">Забронировать</a>
-    {% endif %}
 </div>
 
-<div class="d-flex flex-wrap align-items-center gap-2 mb-4">
-    <a class="btn btn-sm btn-outline-secondary" href="?date={{ prev_week|date:'Y-m-d' }}">&larr; Предыдущая</a>
-    <strong>{{ week_start|date:"d.m.Y" }} – {{ week_end|date:"d.m.Y" }}</strong>
-    <a class="btn btn-sm btn-outline-secondary" href="?date={{ next_week|date:'Y-m-d' }}">Следующая &rarr;</a>
-    <a class="btn btn-sm btn-outline-secondary" href="?">Сегодня</a>
-    <form method="get" class="d-flex gap-2 ms-lg-auto">
-        <input type="date" name="date" value="{{ week_start|date:'Y-m-d' }}" class="form-control form-control-sm">
-        <button class="btn btn-sm btn-outline-primary">Перейти</button>
+<div class="schedule-toolbar">
+    <a class="btn btn-outline-light"
+       href="?date={{ prev_week|date:'Y-m-d' }}">
+        &larr; Предыдущая
+    </a>
+
+    <span class="week-range">
+        {{ week_start|date:"d.m.Y" }} – {{ week_end|date:"d.m.Y" }}
+    </span>
+
+    <a class="btn btn-outline-light"
+       href="?date={{ next_week|date:'Y-m-d' }}">
+        Следующая &rarr;
+    </a>
+
+    <a class="btn btn-outline-primary" href="?">
+        Сегодня
+    </a>
+
+    <form method="get" class="schedule-date-form">
+        <input type="date"
+               name="date"
+               value="{{ week_start|date:'Y-m-d' }}"
+               class="form-control form-control-sm">
+
+        <button class="btn btn-outline-primary">
+            Перейти
+        </button>
     </form>
 </div>
 
 <div class="row g-3">
     {% for day in days %}
         <div class="col-md-6 col-xl-4">
-            <div class="card shadow-sm h-100 {% if day.date == today %}border-primary{% endif %}">
-                <div class="card-header bg-white text-capitalize">{{ day.date|date:"l, j E" }}</div>
-                <ul class="list-group list-group-flush">
+            <div class="day-card {% if day.date == today %}today{% endif %}">
+                <div class="day-card-header">
+                    {{ day.date|date:"l, j E" }}
+
+                    {% if day.date == today %}
+                        <span class="today-label">СЕГОДНЯ</span>
+                    {% endif %}
+                </div>
+
+                <div class="day-card-body">
                     {% for b in day.bookings %}
-                        <li class="list-group-item d-flex justify-content-between">
-                            <span>{{ b.starts_at|date:"H:i" }} – {{ b.ends_at|date:"H:i" }}</span>
-                            <span class="{% if b.mine %}text-primary fw-semibold{% else %}text-secondary{% endif %}">
-                                {% if b.mine %}Ваша бронь{% else %}{{ b.label }}{% endif %}
+                        <div class="booking-item">
+                            <span class="booking-time">
+                                {{ b.starts_at|date:"H:i" }} – {{ b.ends_at|date:"H:i" }}
                             </span>
-                        </li>
+
+                            <span class="booking-owner {% if b.mine %}mine{% endif %}">
+                                {% if b.mine %}
+                                    Ваша бронь
+                                {% else %}
+                                    {{ b.label }}
+                                {% endif %}
+                            </span>
+                        </div>
                     {% empty %}
-                        <li class="list-group-item text-success">Свободно весь день</li>
+                        <div class="free-day">
+                            Свободно весь день
+                        </div>
                     {% endfor %}
-                </ul>
+                </div>
             </div>
         </div>
     {% endfor %}

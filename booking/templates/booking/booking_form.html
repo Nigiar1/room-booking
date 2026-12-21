@@ -1,30 +1,171 @@
+
 {% extends "booking/base.html" %}
 
 {% block title %}{{ title }} — RoomBooking{% endblock %}
 
 {% block content %}
-<div class="row justify-content-center">
-    <div class="col-md-8 col-lg-6">
-        <h1 class="h3 mb-4">{{ title }}</h1>
+<style>
+    .booking-form-wrapper {
+        max-width: 720px;
+        margin: 0 auto;
+    }
 
-        {% if booking %}
-            <p class="text-secondary">
-                Ресурс: <strong>{{ booking.resource }}</strong><br>
-                Ответственный: {{ booking.responsible.get_username }}<br>
-                Сейчас: {{ booking.starts_at|date:"d.m.Y H:i" }} – {{ booking.ends_at|date:"H:i" }}
+    .page-header {
+        margin-bottom: 28px;
+    }
+
+    .page-header h1 {
+        font-size: 30px;
+        font-weight: 750;
+        letter-spacing: -.7px;
+        margin-bottom: 8px;
+    }
+
+    .page-description {
+        color: #94a3b8;
+        font-size: 15px;
+        margin: 0;
+    }
+
+    .booking-info {
+        background: rgba(59, 130, 246, .09);
+        border: 1px solid rgba(59, 130, 246, .3);
+        border-radius: 12px;
+        padding: 18px 20px;
+        margin-bottom: 22px;
+    }
+
+    .booking-info-title {
+        color: #60a5fa;
+        font-size: 14px;
+        font-weight: 700;
+        margin-bottom: 12px;
+    }
+
+    .booking-info p {
+        color: #cbd5e1;
+        font-size: 14px;
+        margin-bottom: 7px;
+    }
+
+    .booking-info p:last-child {
+        margin-bottom: 0;
+    }
+
+    .booking-info strong {
+        color: #f1f5f9;
+    }
+
+    .booking-form-card {
+        background: #151f32;
+        border: 1px solid #26354d;
+        border-radius: 16px;
+        padding: 30px;
+    }
+
+    .booking-form-card .form-label {
+        color: #cbd5e1;
+        font-weight: 600;
+        font-size: 14px;
+        margin-bottom: 8px;
+    }
+
+    .booking-form-card .form-control,
+    .booking-form-card .form-select {
+        background-color: #0b1425;
+        color: #f1f5f9;
+        border: 1px solid #34445e;
+        border-radius: 9px;
+        padding: 11px 13px;
+    }
+
+    .booking-form-card .form-control:focus,
+    .booking-form-card .form-select:focus {
+        border-color: #3b82f6;
+        box-shadow: 0 0 0 3px rgba(59, 130, 246, .15);
+    }
+
+    .booking-form-card input[type="checkbox"] {
+        accent-color: #3b82f6;
+    }
+
+    .booking-form-card .form-text {
+        color: #94a3b8;
+    }
+
+    .booking-form-card .errorlist {
+        color: #f87171;
+        font-size: 13px;
+        padding-left: 18px;
+        margin-top: 6px;
+    }
+
+    .booking-form-card .alert {
+        border-radius: 9px;
+    }
+
+    .form-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-top: 26px;
+        padding-top: 22px;
+        border-top: 1px solid #26354d;
+    }
+
+    .form-actions .btn {
+        border-radius: 9px;
+        padding: 10px 20px;
+        font-weight: 600;
+    }
+</style>
+
+<div class="booking-form-wrapper">
+    <div class="page-header">
+        <h1>{{ title }}</h1>
+        <p class="page-description">
+            Заполните необходимые данные для оформления бронирования
+        </p>
+    </div>
+
+    {% if booking %}
+        <div class="booking-info">
+            <div class="booking-info-title">Информация о бронировании</div>
+
+            <p>
+                Ресурс: <strong>{{ booking.resource }}</strong>
             </p>
-        {% endif %}
 
-        <div class="card shadow-sm">
-            <div class="card-body">
-                <form method="post" novalidate>
-                    {% csrf_token %}
-                    {% include "booking/_form_fields.html" %}
-                    <button class="btn btn-primary">{{ submit_label }}</button>
-                    <a href="{% url 'my_bookings' %}" class="btn btn-outline-secondary">Назад</a>
-                </form>
-            </div>
+            <p>
+                Ответственный: <strong>{{ booking.responsible.get_username }}</strong>
+            </p>
+
+            <p>
+                Текущее время:
+                <strong>
+                    {{ booking.starts_at|date:"d.m.Y H:i" }} – {{ booking.ends_at|date:"H:i" }}
+                </strong>
+            </p>
         </div>
+    {% endif %}
+
+    <div class="booking-form-card">
+        <form method="post" novalidate>
+            {% csrf_token %}
+
+            {% include "booking/_form_fields.html" %}
+
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">
+                    {{ submit_label }}
+                </button>
+
+                <a href="{% url 'my_bookings' %}"
+                   class="btn btn-outline-light">
+                    Назад
+                </a>
+            </div>
+        </form>
     </div>
 </div>
 {% endblock %}

@@ -1,72 +1,265 @@
+
 {% extends "booking/base.html" %}
 
-{% block title %}Мои брони — RoomBooking{% endblock %}
+{% block title %}Мои бронирования — RoomBooking{% endblock %}
 
 {% block content %}
-<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
-    <h1 class="h3 mb-0">{% if scope == "all" %}Все бронирования{% else %}Мои бронирования{% endif %}</h1>
-    <a href="{% url 'booking_create' %}" class="btn btn-primary">Новое бронирование</a>
-</div>
+<style>
+    .page-header {
+        margin-bottom: 28px;
+    }
 
-<div class="btn-group mb-3" role="group" aria-label="Фильтр по статусу">
-    <a class="btn btn-sm btn-outline-secondary {% if not status %}active{% endif %}"
-       href="?{% if scope == 'all' %}scope=all{% endif %}">Все</a>
-    <a class="btn btn-sm btn-outline-secondary {% if status == 'active' %}active{% endif %}"
-       href="?status=active{% if scope == 'all' %}&scope=all{% endif %}">Активные</a>
-    <a class="btn btn-sm btn-outline-secondary {% if status == 'cancelled' %}active{% endif %}"
-       href="?status=cancelled{% if scope == 'all' %}&scope=all{% endif %}">Отменённые</a>
-</div>
-{% if user.is_superuser %}
-    <div class="mb-3">
-        {% if scope == "all" %}
-            <a href="?{% if status %}status={{ status }}{% endif %}">Показать только мои</a>
-        {% else %}
-            <a href="?scope=all{% if status %}&status={{ status }}{% endif %}">Показать брони всех пользователей</a>
-        {% endif %}
+    .page-header h1 {
+        font-size: 30px;
+        font-weight: 750;
+        letter-spacing: -.7px;
+        margin-bottom: 8px;
+    }
+
+    .page-description {
+        color: #94a3b8;
+        font-size: 15px;
+        margin: 0;
+    }
+
+    .booking-panel {
+        background: #151f32;
+        border: 1px solid #26354d;
+        border-radius: 15px;
+        padding: 22px;
+    }
+
+    .filter-buttons {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 22px;
+    }
+
+    .filter-buttons .btn {
+        border-radius: 8px;
+        padding: 9px 16px;
+        font-size: 13px;
+        font-weight: 600;
+    }
+
+    .filter-buttons .btn.active {
+        background: #2563eb;
+        border-color: #2563eb;
+        color: white;
+    }
+
+    .scope-link {
+        color: #60a5fa;
+        text-decoration: none;
+        font-size: 14px;
+        font-weight: 500;
+    }
+
+    .scope-link:hover {
+        color: #93c5fd;
+        text-decoration: underline;
+    }
+
+    .booking-table {
+        --bs-table-bg: transparent;
+        --bs-table-color: #e2e8f0;
+        --bs-table-border-color: #26354d;
+        --bs-table-hover-bg: #202d44;
+        --bs-table-hover-color: #fff;
+        margin-bottom: 0;
+    }
+
+    .booking-table thead th {
+        color: #94a3b8;
+        font-size: 12px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: .5px;
+        padding: 16px;
+        white-space: nowrap;
+        border-bottom: 1px solid #34445e;
+    }
+
+    .booking-table tbody td {
+        padding: 17px 16px;
+        font-size: 14px;
+        vertical-align: middle;
+    }
+
+    .booking-table tbody tr:last-child td {
+        border-bottom: none;
+    }
+
+    .booking-table .badge {
+        padding: 7px 11px;
+        border-radius: 7px;
+        font-size: 12px;
+        font-weight: 600;
+    }
+
+    .booking-actions {
+        display: inline-flex;
+        gap: 7px;
+    }
+
+    .booking-actions .btn {
+        border-radius: 7px;
+        font-size: 12px;
+        font-weight: 600;
+        padding: 7px 11px;
+    }
+
+    .empty-state {
+        color: #94a3b8;
+        text-align: center;
+        padding: 35px 15px !important;
+    }
+
+    @media (max-width: 576px) {
+        .booking-panel {
+            padding: 12px;
+        }
+
+        .booking-table thead th,
+        .booking-table tbody td {
+            padding: 12px 10px;
+        }
+    }
+</style>
+
+<div class="page-header">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div>
+            <h1>
+                {% if scope == "all" %}
+                    Все бронирования
+                {% else %}
+                    Мои бронирования
+                {% endif %}
+            </h1>
+            <p class="page-description">
+                Управление вашими бронированиями аудиторий и оборудования
+            </p>
+        </div>
+
+        <a href="{% url 'booking_create' %}" class="btn btn-primary">
+            + Новое бронирование
+        </a>
     </div>
-{% endif %}
+</div>
 
-<div class="table-responsive">
-    <table class="table table-hover align-middle bg-white shadow-sm">
-        <thead>
-            <tr>
-                <th>Ресурс</th>
-                <th>Дата</th>
-                <th>Время</th>
-                {% if scope == "all" %}<th>Ответственный</th>{% endif %}
-                <th>Статус</th>
-                <th class="text-end">Действия</th>
-            </tr>
-        </thead>
-        <tbody>
-        {% for b in bookings %}
-            <tr>
-                <td>{{ b.resource }}</td>
-                <td>{{ b.starts_at|date:"d.m.Y" }}</td>
-                <td>{{ b.starts_at|date:"H:i" }} – {{ b.ends_at|date:"H:i" }}</td>
-                {% if scope == "all" %}<td>{{ b.responsible.get_username }}</td>{% endif %}
-                <td>
-                    {% if b.status == "active" %}
-                        <span class="badge bg-success">{{ b.get_status_display }}</span>
-                    {% else %}
-                        <span class="badge bg-secondary">{{ b.get_status_display }}</span>
+<div class="booking-panel">
+    <div class="filter-buttons" role="group" aria-label="Фильтр по статусу">
+        <a class="btn btn-outline-light {% if not status %}active{% endif %}"
+           href="?{% if scope == 'all' %}scope=all{% endif %}">
+            Все
+        </a>
+
+        <a class="btn btn-outline-light {% if status == 'active' %}active{% endif %}"
+           href="?status=active{% if scope == 'all' %}&scope=all{% endif %}">
+            Активные
+        </a>
+
+        <a class="btn btn-outline-light {% if status == 'cancelled' %}active{% endif %}"
+           href="?status=cancelled{% if scope == 'all' %}&scope=all{% endif %}">
+            Отменённые
+        </a>
+    </div>
+
+    {% if user.is_superuser %}
+        <div class="mb-4">
+            {% if scope == "all" %}
+                <a class="scope-link"
+                   href="?{% if status %}status={{ status }}{% endif %}">
+                    ← Показать только мои бронирования
+                </a>
+            {% else %}
+                <a class="scope-link"
+                   href="?scope=all{% if status %}&status={{ status }}{% endif %}">
+                    Показать бронирования всех пользователей →
+                </a>
+            {% endif %}
+        </div>
+    {% endif %}
+
+    <div class="table-responsive">
+        <table class="table table-hover align-middle booking-table">
+            <thead>
+                <tr>
+                    <th>Ресурс</th>
+                    <th>Дата</th>
+                    <th>Время</th>
+                    {% if scope == "all" %}
+                        <th>Ответственный</th>
                     {% endif %}
-                </td>
-                <td class="text-end text-nowrap">
-                    {% if b.status == "active" and b.ends_at > now %}
-                        <a href="{% url 'booking_edit' b.pk %}" class="btn btn-sm btn-outline-primary">Изменить</a>
-                        <form method="post" action="{% url 'booking_cancel' b.pk %}" class="d-inline"
-                              onsubmit="return confirm('Отменить бронирование?');">
-                            {% csrf_token %}
-                            <button class="btn btn-sm btn-outline-danger">Отменить</button>
-                        </form>
-                    {% endif %}
-                </td>
-            </tr>
-        {% empty %}
-            <tr><td colspan="6" class="text-center text-secondary py-4">Бронирований пока нет.</td></tr>
-        {% endfor %}
-        </tbody>
-    </table>
+                    <th>Статус</th>
+                    <th class="text-end">Действия</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for b in bookings %}
+                    <tr>
+                        <td>
+                            <strong>{{ b.resource }}</strong>
+                        </td>
+
+                        <td>{{ b.starts_at|date:"d.m.Y" }}</td>
+
+                        <td>
+                            {{ b.starts_at|date:"H:i" }} – {{ b.ends_at|date:"H:i" }}
+                        </td>
+
+                        {% if scope == "all" %}
+                            <td>{{ b.responsible.get_username }}</td>
+                        {% endif %}
+
+                        <td>
+                            {% if b.status == "active" %}
+                                <span class="badge bg-success">
+                                    {{ b.get_status_display }}
+                                </span>
+                            {% else %}
+                                <span class="badge bg-secondary">
+                                    {{ b.get_status_display }}
+                                </span>
+                            {% endif %}
+                        </td>
+
+                        <td class="text-end text-nowrap">
+                            {% if b.status == "active" and b.ends_at > now %}
+                                <div class="booking-actions">
+                                    <a href="{% url 'booking_edit' b.pk %}"
+                                       class="btn btn-outline-primary">
+                                        Изменить
+                                    </a>
+
+                                    <form method="post"
+                                          action="{% url 'booking_cancel' b.pk %}"
+                                          class="d-inline"
+                                          onsubmit="return confirm('Отменить бронирование?');">
+                                        {% csrf_token %}
+                                        <button class="btn btn-outline-danger">
+                                            Отменить
+                                        </button>
+                                    </form>
+                                </div>
+                            {% else %}
+                                <span class="text-secondary">—</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="{% if scope == 'all' %}6{% else %}5{% endif %}"
+                            class="empty-state">
+                            Бронирований пока нет.
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
 </div>
 {% endblock %}

@@ -4,58 +4,226 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% block title %}Бронирование аудиторий{% endblock %}</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-</head>
-<body class="bg-light">
 
-<nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+    <title>{% block title %}RoomBooking{% endblock %}</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <style>
+        :root {
+            --bg-main: #0b1120;
+            --bg-card: #151f32;
+            --bg-hover: #202d44;
+            --blue: #3b82f6;
+            --blue-hover: #2563eb;
+            --text-main: #f1f5f9;
+            --text-muted: #94a3b8;
+            --border: #26354d;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            background: var(--bg-main);
+            color: var(--text-main);
+            font-family: "Segoe UI", Arial, sans-serif;
+            min-height: 100vh;
+        }
+
+        /* Верхнее меню */
+        .navbar {
+            background: #101a2d !important;
+            border-bottom: 1px solid var(--border);
+            padding: 14px 0;
+        }
+
+        .navbar-brand {
+            font-size: 23px;
+            font-weight: 750;
+            letter-spacing: -0.5px;
+            color: white !important;
+        }
+
+        .navbar-brand span {
+            color: var(--blue);
+        }
+
+        .nav-link {
+            color: #b8c5d8 !important;
+            font-size: 14px;
+            font-weight: 500;
+            padding: 9px 13px !important;
+            border-radius: 8px;
+            transition: 0.2s;
+        }
+
+        .nav-link:hover {
+            color: white !important;
+            background: var(--bg-hover);
+        }
+
+        /* Кнопки */
+        .btn-primary {
+            background: var(--blue);
+            border-color: var(--blue);
+            border-radius: 9px;
+            padding: 9px 18px;
+            font-weight: 600;
+        }
+
+        .btn-primary:hover {
+            background: var(--blue-hover);
+            border-color: var(--blue-hover);
+        }
+
+        .btn-outline-light {
+            border-radius: 9px;
+            padding: 8px 16px;
+        }
+
+        /* Основной контент */
+        main.container {
+            padding-top: 38px !important;
+            padding-bottom: 50px !important;
+        }
+
+        /* Карточки */
+        .card {
+            background: var(--bg-card);
+            color: var(--text-main);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+        }
+
+        /* Формы */
+        .form-control,
+        .form-select {
+            background: #101a2d;
+            color: white;
+            border: 1px solid var(--border);
+            border-radius: 9px;
+            padding: 11px 13px;
+        }
+
+        .form-control:focus,
+        .form-select:focus {
+            background: #101a2d;
+            color: white;
+            border-color: var(--blue);
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+        }
+
+        .form-control::placeholder {
+            color: #718096;
+        }
+
+        .form-label {
+            color: #cbd5e1;
+            font-weight: 500;
+        }
+
+        /* Таблицы */
+        .table {
+            color: var(--text-main);
+            --bs-table-bg: transparent;
+            --bs-table-color: var(--text-main);
+            --bs-table-border-color: var(--border);
+        }
+
+        /* Заголовки */
+        h1, h2, h3, h4, h5 {
+            color: var(--text-main);
+            font-weight: 700;
+        }
+
+        p, .text-muted {
+            color: var(--text-muted) !important;
+        }
+
+        /* Уведомления */
+        .alert {
+            border-radius: 10px;
+            border: none;
+        }
+
+        /* Ссылки */
+        a {
+            transition: 0.2s;
+        }
+
+        /* Нижняя адаптация меню */
+        @media (max-width: 991px) {
+            .navbar-nav {
+                padding-top: 12px;
+            }
+
+            .nav-link {
+                padding: 10px !important;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+{% if user.is_authenticated %}
+<nav class="navbar navbar-expand-lg navbar-dark">
     <div class="container">
-        <a class="navbar-brand" href="/">RoomBooking</a>
+
+        <a class="navbar-brand" href="/">
+            Room<span>Booking</span>
+        </a>
+
         <button class="navbar-toggler" type="button" data-bs-toggle="collapse"
-                data-bs-target="#mainNav" aria-controls="mainNav" aria-expanded="false" aria-label="Меню">
+                data-bs-target="#mainNav" aria-controls="mainNav"
+                aria-expanded="false" aria-label="Меню">
             <span class="navbar-toggler-icon"></span>
         </button>
 
         <div class="collapse navbar-collapse" id="mainNav">
+
             <div class="navbar-nav me-auto">
-                <a class="nav-link text-white" href="{% url 'rooms' %}">Аудитории</a>
-                <a class="nav-link text-white" href="{% url 'equipment' %}">Оборудование</a>
-                {% if user.is_authenticated %}
-                    <a class="nav-link text-white" href="{% url 'resources' %}">Поиск</a>
-                    <a class="nav-link text-white" href="{% url 'booking_create' %}">Забронировать</a>
-                    <a class="nav-link text-white" href="{% url 'my_bookings' %}">Мои брони</a>
-                    {% if user.is_superuser %}
-                        <a class="nav-link text-white" href="{% url 'stats' %}">Статистика</a>
-                        <a class="nav-link text-white" href="{% url 'admin:index' %}">Админка</a>
-                    {% endif %}
+                <a class="nav-link" href="{% url 'rooms' %}">Аудитории</a>
+                <a class="nav-link" href="{% url 'equipment' %}">Оборудование</a>
+                <a class="nav-link" href="{% url 'resources' %}">Поиск</a>
+                <a class="nav-link" href="{% url 'booking_create' %}">Забронировать</a>
+                <a class="nav-link" href="{% url 'my_bookings' %}">Мои брони</a>
+
+                {% if user.is_superuser %}
+                    <a class="nav-link" href="{% url 'stats' %}">Статистика</a>
+                    <a class="nav-link" href="{% url 'admin:index' %}">Админка</a>
                 {% endif %}
             </div>
 
-            <div class="d-flex align-items-center gap-2 mt-2 mt-lg-0">
-                {% if user.is_authenticated %}
-                    <span class="text-white me-2">{{ user.username }}</span>
-                    <form method="post" action="{% url 'logout' %}" class="d-inline">
-                        {% csrf_token %}
-                        <button class="btn btn-outline-light btn-sm">Выйти</button>
-                    </form>
-                {% else %}
-                    <a href="{% url 'login' %}" class="btn btn-outline-light btn-sm">Войти</a>
-                    <a href="{% url 'register' %}" class="btn btn-primary btn-sm">Регистрация</a>
-                {% endif %}
+            <div class="d-flex align-items-center gap-3 mt-3 mt-lg-0">
+                <span class="text-white">{{ user.username }}</span>
+
+                <form method="post" action="{% url 'logout' %}" class="d-inline">
+                    {% csrf_token %}
+                    <button class="btn btn-outline-light btn-sm">Выйти</button>
+                </form>
             </div>
+
         </div>
     </div>
 </nav>
+{% endif %}
 
-<main class="container py-4 py-md-5">
+<main class="container">
+
     {% for message in messages %}
-        <div class="alert alert-{{ message.tags|default:'info' }}" role="alert">{{ message }}</div>
+        <div class="alert alert-{{ message.tags|default:'info' }}" role="alert">
+            {{ message }}
+        </div>
     {% endfor %}
 
     {% block content %}{% endblock %}
+
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
 </body>
 </html>

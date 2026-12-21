@@ -1,25 +1,202 @@
+
 {% extends "booking/base.html" %}
 
 {% block title %}Поиск ресурсов — RoomBooking{% endblock %}
 
 {% block content %}
-<h1 class="h3 mb-4">Поиск ресурсов</h1>
+<style>
+    .page-header {
+        margin-bottom: 30px;
+    }
 
-<form method="get" class="card card-body shadow-sm mb-4" novalidate>
+    .page-header h1 {
+        font-size: 30px;
+        font-weight: 750;
+        letter-spacing: -.7px;
+        margin-bottom: 8px;
+    }
+
+    .page-description {
+        color: #94a3b8;
+        font-size: 15px;
+        margin: 0;
+    }
+
+    .search-panel {
+        background: #151f32;
+        border: 1px solid #26354d;
+        border-radius: 16px;
+        padding: 26px;
+        margin-bottom: 28px;
+    }
+
+    .search-panel-title {
+        font-size: 17px;
+        font-weight: 650;
+        margin-bottom: 22px;
+    }
+
+    .search-panel .form-check {
+        padding: 11px 0 11px 28px;
+    }
+
+    .search-panel .form-check-label {
+        color: #cbd5e1;
+        font-size: 14px;
+    }
+
+    .search-panel .form-check-input {
+        background-color: #0b1425;
+        border-color: #40516b;
+    }
+
+    .search-panel .form-check-input:checked {
+        background-color: #3b82f6;
+        border-color: #3b82f6;
+    }
+
+    .search-panel .btn {
+        border-radius: 9px;
+        padding: 10px 22px;
+        font-weight: 600;
+    }
+
+    .results-count {
+        color: #94a3b8;
+        font-size: 14px;
+        margin-bottom: 26px;
+    }
+
+    .results-count strong {
+        color: #60a5fa;
+        font-size: 17px;
+    }
+
+    .section-heading {
+        font-size: 21px;
+        font-weight: 700;
+        margin-bottom: 18px;
+    }
+
+    .resource-card {
+        height: 100%;
+        background: #151f32;
+        border: 1px solid #26354d;
+        border-radius: 15px;
+        transition: .2s ease;
+    }
+
+    .resource-card:hover {
+        transform: translateY(-4px);
+        border-color: #3b82f6;
+        box-shadow: 0 12px 30px rgba(0, 0, 0, .2);
+    }
+
+    .resource-card .card-body {
+        padding: 23px;
+    }
+
+    .resource-card .card-title {
+        color: #f1f5f9;
+        font-size: 18px;
+        font-weight: 700;
+        margin-bottom: 17px;
+    }
+
+    .resource-info {
+        color: #cbd5e1;
+        font-size: 14px;
+        margin-bottom: 11px;
+        line-height: 1.5;
+    }
+
+    .resource-muted {
+        color: #94a3b8;
+    }
+
+    .resource-card .badge {
+        padding: 7px 11px;
+        border-radius: 7px;
+        font-size: 12px;
+        font-weight: 600;
+    }
+
+    .resource-card .card-footer {
+        background: transparent;
+        border-top: 1px solid #26354d;
+        padding: 15px 23px 20px;
+    }
+
+    .resource-card .btn {
+        border-radius: 8px;
+        font-size: 13px;
+        font-weight: 600;
+        padding: 9px 12px;
+    }
+
+    .btn-schedule {
+        color: #cbd5e1;
+        border: 1px solid #40516b;
+    }
+
+    .btn-schedule:hover {
+        color: white;
+        background: #202d44;
+        border-color: #64748b;
+    }
+
+    .equipment-list {
+        border-top: 1px solid #26354d;
+        margin-top: 16px;
+        padding-top: 13px;
+        font-size: 13px;
+        color: #cbd5e1;
+    }
+
+    .equipment-list div {
+        padding: 4px 0;
+    }
+
+    .empty-state {
+        background: #151f32;
+        border: 1px solid #26354d;
+        border-radius: 14px;
+        padding: 30px;
+        color: #94a3b8;
+        text-align: center;
+    }
+</style>
+
+<div class="page-header">
+    <h1>Поиск ресурсов</h1>
+    <p class="page-description">
+        Найдите подходящую аудиторию или необходимое оборудование
+    </p>
+</div>
+
+<form method="get" class="search-panel" novalidate>
+    <div class="search-panel-title">Параметры поиска</div>
+
     {% for error in form.non_field_errors %}
         <div class="alert alert-danger" role="alert">{{ error }}</div>
     {% endfor %}
+
     <div class="row g-3">
         {% for field in form %}
             <div class="col-12 col-sm-6 col-lg-3 {% if field.name == 'only_available' %}d-flex align-items-end{% endif %}">
                 {% if field.name == "only_available" %}
                     <div class="form-check">
                         {{ field }}
-                        <label class="form-check-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                        <label class="form-check-label" for="{{ field.id_for_label }}">
+                            {{ field.label }}
+                        </label>
                     </div>
                 {% else %}
-                    <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    <label class="form-label" for="{{ field.id_for_label }}">
+                        {{ field.label }}
+                    </label>
                     {{ field }}
+
                     {% for error in field.errors %}
                         <div class="invalid-feedback d-block">{{ error }}</div>
                     {% endfor %}
@@ -27,44 +204,79 @@
             </div>
         {% endfor %}
     </div>
-    <div class="mt-3">
-        <button class="btn btn-primary">Найти</button>
-        <a href="{% url 'resources' %}" class="btn btn-outline-secondary">Сбросить</a>
+
+    <div class="d-flex flex-wrap gap-2 mt-4">
+        <button type="submit" class="btn btn-primary">
+            Найти ресурсы
+        </button>
+
+        <a href="{% url 'resources' %}" class="btn btn-outline-light">
+            Сбросить фильтры
+        </a>
     </div>
 </form>
 
 {% if form.is_valid or not form.is_bound %}
-    <p class="text-secondary">Найдено: {{ found }}</p>
+    <div class="results-count">
+        Найдено ресурсов: <strong>{{ found }}</strong>
+    </div>
 
     {% if rooms %}
-        <h2 class="h5 mb-3">Аудитории</h2>
-        <div class="row g-4 mb-4">
+        <h2 class="section-heading">Аудитории</h2>
+
+        <div class="row g-4 mb-5">
             {% for room in rooms %}
-                <div class="col-md-6 col-lg-4">
-                    <div class="card shadow-sm h-100">
+                <div class="col-md-6 col-xl-4">
+                    <div class="card resource-card">
                         <div class="card-body">
                             <h5 class="card-title">{{ room.name }}</h5>
-                            <p class="text-secondary mb-1">{{ room.location }}</p>
-                            <p class="mb-2">Вместимость: {{ room.capacity }} чел.</p>
+
+                            <p class="resource-info">
+                                <span class="resource-muted">Местоположение:</span><br>
+                                {{ room.location }}
+                            </p>
+
+                            <p class="resource-info">
+                                <span class="resource-muted">Вместимость:</span>
+                                {{ room.capacity }} чел.
+                            </p>
+
                             {% if room.is_active %}
                                 <span class="badge bg-success">Доступна</span>
                             {% else %}
                                 <span class="badge bg-secondary">Недоступна</span>
                             {% endif %}
-                            <div class="mt-3 small">
+
+                            <div class="equipment-list">
+                                <div class="resource-muted mb-1">Оборудование</div>
+
                                 {% for item in room.equipment.all %}
-                                    <div>{{ item.name }} <span class="text-secondary">({{ item.category }})</span></div>
+                                    <div>
+                                        {{ item.name }}
+                                        <span class="resource-muted">({{ item.category }})</span>
+                                    </div>
                                 {% empty %}
-                                    <span class="text-secondary">Оборудование не указано.</span>
+                                    <span class="resource-muted">
+                                        Оборудование не указано.
+                                    </span>
                                 {% endfor %}
                             </div>
                         </div>
-                        <div class="card-footer bg-white border-0 pb-3">
-                            <a href="{% url 'room_schedule' room.pk %}" class="btn btn-sm btn-outline-secondary">Расписание</a>
-                            {% if room.is_active %}
-                                <a href="{% url 'booking_create' %}?room={{ room.pk }}{% if prefill %}&{{ prefill }}{% endif %}"
-                                   class="btn btn-sm btn-primary">Забронировать</a>
-                            {% endif %}
+
+                        <div class="card-footer">
+                            <div class="d-flex flex-wrap gap-2">
+                                <a href="{% url 'room_schedule' room.pk %}"
+                                   class="btn btn-schedule flex-fill text-center">
+                                    Расписание
+                                </a>
+
+                                {% if room.is_active %}
+                                    <a href="{% url 'booking_create' %}?room={{ room.pk }}{% if prefill %}&{{ prefill }}{% endif %}"
+                                       class="btn btn-primary flex-fill text-center">
+                                        Забронировать
+                                    </a>
+                                {% endif %}
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -73,27 +285,59 @@
     {% endif %}
 
     {% if equipment %}
-        <h2 class="h5 mb-3">Оборудование</h2>
+        <h2 class="section-heading">Оборудование</h2>
+
         <div class="row g-4">
             {% for item in equipment %}
-                <div class="col-md-6 col-lg-4">
-                    <div class="card shadow-sm h-100">
+                <div class="col-md-6 col-xl-4">
+                    <div class="card resource-card">
                         <div class="card-body">
                             <h5 class="card-title">{{ item.name }}</h5>
-                            <p class="text-secondary mb-1">{{ item.inventory_number }} · {{ item.category }}</p>
-                            <p class="mb-2">Аудитория: {% if item.room %}{{ item.room.name }}{% else %}не привязано{% endif %}</p>
+
+                            <p class="resource-info">
+                                <span class="resource-muted">Инвентарный номер:</span><br>
+                                {{ item.inventory_number }}
+                            </p>
+
+                            <p class="resource-info">
+                                <span class="resource-muted">Категория:</span>
+                                {{ item.category }}
+                            </p>
+
+                            <p class="resource-info">
+                                <span class="resource-muted">Аудитория:</span>
+                                {% if item.room %}
+                                    {{ item.room.name }}
+                                {% else %}
+                                    Не привязано
+                                {% endif %}
+                            </p>
+
                             {% if item.condition == "available" %}
-                                <span class="badge bg-success">{{ item.get_condition_display }}</span>
+                                <span class="badge bg-success">
+                                    {{ item.get_condition_display }}
+                                </span>
                             {% else %}
-                                <span class="badge bg-secondary">{{ item.get_condition_display }}</span>
+                                <span class="badge bg-secondary">
+                                    {{ item.get_condition_display }}
+                                </span>
                             {% endif %}
                         </div>
-                        <div class="card-footer bg-white border-0 pb-3">
-                            <a href="{% url 'equipment_schedule' item.pk %}" class="btn btn-sm btn-outline-secondary">Расписание</a>
-                            {% if item.condition == "available" %}
-                                <a href="{% url 'booking_create' %}?equipment={{ item.pk }}{% if prefill %}&{{ prefill }}{% endif %}"
-                                   class="btn btn-sm btn-primary">Забронировать</a>
-                            {% endif %}
+
+                        <div class="card-footer">
+                            <div class="d-flex flex-wrap gap-2">
+                                <a href="{% url 'equipment_schedule' item.pk %}"
+                                   class="btn btn-schedule flex-fill text-center">
+                                    Расписание
+                                </a>
+
+                                {% if item.condition == "available" %}
+                                    <a href="{% url 'booking_create' %}?equipment={{ item.pk }}{% if prefill %}&{{ prefill }}{% endif %}"
+                                       class="btn btn-primary flex-fill text-center">
+                                        Забронировать
+                                    </a>
+                                {% endif %}
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -102,7 +346,12 @@
     {% endif %}
 
     {% if not found %}
-        <div class="alert alert-info">По вашему запросу ничего не найдено.</div>
+        <div class="empty-state">
+            <h5 class="text-white mb-2">Ничего не найдено</h5>
+            <p class="mb-0">
+                Попробуйте изменить параметры поиска.
+            </p>
+        </div>
     {% endif %}
 {% endif %}
 {% endblock %}
